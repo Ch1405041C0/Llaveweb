@@ -6,7 +6,7 @@ import{ProductEditor,type Product,type Business}from'./ProductEditor';
 import{BusinessEditor}from'./BusinessEditor';
 import{Login}from'./Login';
 import{supabase}from'./supabase';
-import{loadBusinesses,loadProducts,loadRequests,updateRequestStatus,saveBusinessDb,saveProductDb,deleteBusinessDb,deleteProductDb}from'./db';
+import{loadBusinesses,loadProducts,loadRequests,updateRequestStatus,deleteRequestDb,saveBusinessDb,saveProductDb,deleteBusinessDb,deleteProductDb}from'./db';
 import'./styles.css';
 
 type Status='Nueva'|'Contactado'|'Finalizada';
@@ -201,6 +201,22 @@ function App(){
       setDbError(
         e.message||
         'No se pudo actualizar la solicitud.'
+      );
+    }
+  };
+
+  const deleteRequest=async(id:number)=>{
+    if(!window.confirm('¿Eliminar esta solicitud y sus productos asociados? Esta acción no se puede deshacer.'))return;
+
+    try{
+      setDbError('');
+      await deleteRequestDb(id);
+      setRequests(v=>v.filter(r=>r.id!==id));
+      setOperations(v=>v.filter(o=>o.requestId!==id));
+    }catch(e:any){
+      setDbError(
+        e.message||
+        'No se pudo eliminar la solicitud.'
       );
     }
   };
@@ -462,6 +478,7 @@ function App(){
                     products={products}
                     onStatus={updateRequest}
                     onPdf={generateOperation}
+                    onDelete={deleteRequest}
                   />
                 )
               }
@@ -482,6 +499,7 @@ function App(){
                   products={products}
                   onStatus={updateRequest}
                   onPdf={generateOperation}
+                  onDelete={deleteRequest}
                 />
               )
               :<p className="empty">
@@ -860,12 +878,14 @@ function RequestRow({
   r,
   products,
   onStatus,
-  onPdf
+  onPdf,
+  onDelete
 }:{
   r:Request;
   products:Product[];
   onStatus:(id:number,s:Status)=>void;
-  onPdf:(r:Request)=>void
+  onPdf:(r:Request)=>void;
+  onDelete:(id:number)=>void
 }){
   const p=
     products.find(
@@ -907,6 +927,15 @@ function RequestRow({
       <button onClick={()=>onPdf(r)}>
         <FileDown size={16}/>
         Comprobante
+      </button>
+
+      <button
+        className="danger"
+        onClick={()=>onDelete(r.id)}
+        title="Eliminar solicitud"
+      >
+        <Trash2 size={16}/>
+        Eliminar
       </button>
 
     </div>

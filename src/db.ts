@@ -111,6 +111,33 @@ export async function updateRequestStatus(
   if(error)throw error;
 }
 
+
+export async function deleteRequestDb(id:number){
+  const{error:requestError}=await supabase
+    .from('requests')
+    .delete()
+    .eq('id',id);
+
+  if(!requestError)return;
+
+  // If the database enforces a restrictive FK, delete request items and retry.
+  if(requestError.code!=='23503')throw requestError;
+
+  const{error:itemError}=await supabase
+    .from('request_items')
+    .delete()
+    .eq('request_id',id);
+
+  if(itemError)throw itemError;
+
+  const{error:retryError}=await supabase
+    .from('requests')
+    .delete()
+    .eq('id',id);
+
+  if(retryError)throw retryError;
+}
+
 async function dataUrlToFile(
   dataUrl:string,
   prefix:string
